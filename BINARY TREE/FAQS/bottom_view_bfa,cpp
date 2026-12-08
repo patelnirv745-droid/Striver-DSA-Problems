@@ -1,0 +1,136 @@
+#include <bits/stdc++.h>
+using namespace std;
+
+struct TreeNode {
+    int val;
+    TreeNode* left;
+    TreeNode* right;
+
+    TreeNode(int value) {
+        val = value;
+        left = nullptr;
+        right = nullptr;
+    }
+};
+
+class Solution {
+private:
+    struct NodeInfo {
+        int hd;
+        int level;
+        int order;
+        int value;
+    };
+
+public:
+    // Stores every node with its horizontal distance,
+    // depth, and level-order traversal position.
+    vector<int> bottomView(TreeNode* root) {
+        // An empty tree has no bottom view.
+        if (root == nullptr) {
+            return {};
+        }
+
+        vector<NodeInfo> nodes;
+        queue<tuple<TreeNode*, int, int>> nodesQueue;
+
+        nodesQueue.push({root, 0, 0});
+
+        int order = 0;
+
+        while (!nodesQueue.empty()) {
+            TreeNode* node = get<0>(nodesQueue.front());
+            int hd = get<1>(nodesQueue.front());
+            int level = get<2>(nodesQueue.front());
+
+            nodesQueue.pop();
+
+            nodes.push_back({
+                hd,
+                level,
+                order++,
+                node->val
+            });
+
+            if (node->left != nullptr) {
+                nodesQueue.push({
+                    node->left,
+                    hd - 1,
+                    level + 1
+                });
+            }
+
+            if (node->right != nullptr) {
+                nodesQueue.push({
+                    node->right,
+                    hd + 1,
+                    level + 1
+                });
+            }
+        }
+
+        // Sorting by hd groups one vertical line together.
+        // Greater level and later BFS order then appear last.
+        sort(
+            nodes.begin(),
+            nodes.end(),
+            [](const NodeInfo& a, const NodeInfo& b) {
+                if (a.hd != b.hd) {
+                    return a.hd < b.hd;
+                }
+
+                if (a.level != b.level) {
+                    return a.level < b.level;
+                }
+
+                return a.order < b.order;
+            }
+        );
+
+        vector<int> answer;
+
+        int i = 0;
+
+        while (i < nodes.size()) {
+            int j = i;
+
+            while (
+                j + 1 < nodes.size() &&
+                nodes[j + 1].hd == nodes[i].hd
+            ) {
+                j++;
+            }
+
+            // The last node in this hd group is deepest.
+            // For equal depth, later level-order traversal wins.
+            answer.push_back(nodes[j].value);
+
+            i = j + 1;
+        }
+
+        return answer;
+    }
+};
+
+int main() {
+    TreeNode* root = new TreeNode(20);
+    root->left = new TreeNode(8);
+    root->right = new TreeNode(22);
+    root->left->left = new TreeNode(5);
+    root->left->right = new TreeNode(3);
+    root->right->right = new TreeNode(25);
+    root->left->right->left = new TreeNode(10);
+    root->left->right->right = new TreeNode(14);
+
+    Solution solution;
+
+    vector<int> result =
+        solution.bottomView(root);
+
+    for (int value : result) {
+        cout << value << " ";
+    }
+
+    return 0;
+}
+//o(nlogn) o(n)
